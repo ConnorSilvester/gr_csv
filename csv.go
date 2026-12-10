@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+var lazyQuotes bool
+
 // CSVFile represents an in-memory csv file, consisting of the headers and the row data.
 type CSVFile struct {
 	Titles []string
@@ -47,6 +49,7 @@ func ParseReader(r io.Reader) (*CSVFile, error) {
 	reader := csv.NewReader(r)
 	reader.FieldsPerRecord = 0
 	reader.TrimLeadingSpace = false
+	reader.LazyQuotes = lazyQuotes
 
 	records, err := reader.ReadAll()
 	if err != nil {
@@ -129,4 +132,8 @@ func stripBOM(r io.Reader) io.Reader {
 		_, _ = br.Discard(3)
 	}
 	return br
+}
+
+func AllowLazyQuotes(value bool) {
+	lazyQuotes = value
 }
