@@ -9,6 +9,7 @@ import (
 	"encoding/csv"
 	"io"
 	"os"
+	"strings"
 )
 
 // CSVFile represents an in-memory csv file, consisting of the headers and the row data.
@@ -90,6 +91,29 @@ func (csv *CSVFile) FindTitleIndexes(title string) []int {
 	return result
 }
 
+// FindTitleIndexContains finds the first index of a title that contains the given substring.
+// Returns the index or -1 if not found.
+func (csv *CSVFile) FindTitleIndexContains(substr string) int {
+	for i, s := range csv.Titles {
+		if strings.Contains(s, substr) {
+			return i
+		}
+	}
+	return -1
+}
+
+// FindTitleIndexesContains finds all indexes of titles that contain the given substring.
+// Returns a list of indexes or empty list if not found.
+func (csv *CSVFile) FindTitleIndexesContains(substr string) []int {
+	var result []int
+	for i, s := range csv.Titles {
+		if strings.Contains(s, substr) {
+			result = append(result, i)
+		}
+	}
+	return result
+}
+
 // RowCount, returns the number of rows in the csv file, excluding the header row.
 func (csv *CSVFile) RowCount() int {
 	return len(csv.Rows)
@@ -106,4 +130,3 @@ func stripBOM(r io.Reader) io.Reader {
 	}
 	return br
 }
-
