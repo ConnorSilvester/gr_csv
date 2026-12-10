@@ -45,6 +45,7 @@ func ParseFile(filePath string) (*CSVFile, error) {
 // Returns nil and error if the file doesn't exist.
 func ParseReader(r io.Reader) (*CSVFile, error) {
 	r = stripBOM(r)
+	r, err := normalizeLineEndings(r)
 
 	reader := csv.NewReader(r)
 	reader.FieldsPerRecord = 0
@@ -132,6 +133,18 @@ func stripBOM(r io.Reader) io.Reader {
 		_, _ = br.Discard(3)
 	}
 	return br
+}
+
+// normalizeLineEndings returns a reader that replaces all \r\n with \n
+// Needed to normalize the data
+func normalizeLineEndings(r io.Reader) (io.Reader, error) {
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	s := strings.ReplaceAll(string(b), "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
+	return strings.NewReader(s), nil
 }
 
 func AllowLazyQuotes(value bool) {
