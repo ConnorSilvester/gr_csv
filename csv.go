@@ -7,6 +7,7 @@ package gr_csv
 import (
 	"bufio"
 	"encoding/csv"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -46,6 +47,9 @@ func ParseFile(filePath string) (*CSVFile, error) {
 func ParseReader(r io.Reader) (*CSVFile, error) {
 	r = stripBOM(r)
 	r, err := normalizeLineEndings(r)
+	if err != nil {
+		return nil, err
+	}
 
 	reader := csv.NewReader(r)
 	reader.FieldsPerRecord = 0
@@ -54,7 +58,7 @@ func ParseReader(r io.Reader) (*CSVFile, error) {
 
 	records, err := reader.ReadAll()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("csv parse: %w", err)
 	}
 
 	csvFile := &CSVFile{}
@@ -72,50 +76,94 @@ func ParseReader(r io.Reader) (*CSVFile, error) {
 	return csvFile, nil
 }
 
-// FindTitleIndex, finds the first index of the given title inside the CSVFile headers.
+// FindTitleIndex finds the first index of the given title inside the CSVFile headers.
+// Matching is case-insensitive.
 // Returns the index or -1 if not found.
 func (csv *CSVFile) FindTitleIndex(title string) int {
 	for i, s := range csv.Titles {
-		if s == title {
+		if strings.EqualFold(s, title) {
 			return i
 		}
 	}
 	return -1
 }
 
-// FindTitleIndexes, finds all the indexs of the given title inside the CSVFile headers.
-// Returns a list of indexs or empty list if not found.
+// FindTitleIndexes finds all the indexes of the given title inside the CSVFile headers.
+// Matching is case-insensitive.
+// Returns a list of indexes or an empty list if not found.
 func (csv *CSVFile) FindTitleIndexes(title string) []int {
 	var result []int
 	for i, s := range csv.Titles {
-		if s == title {
+		if strings.EqualFold(s, title) {
 			result = append(result, i)
 		}
 	}
 	return result
 }
 
-// FindTitleIndexContains finds the first index of a title that contains the given substring.
+// FindTitleIndexContains finds the first index of a title that contains the given
+// Matching is case-insensitive.
 // Returns the index or -1 if not found.
 func (csv *CSVFile) FindTitleIndexContains(substr string) int {
+	substr = strings.ToLower(substr)
 	for i, s := range csv.Titles {
-		if strings.Contains(s, substr) {
+		if strings.Contains(strings.ToLower(s), substr) {
 			return i
 		}
 	}
 	return -1
 }
 
-// FindTitleIndexesContains finds all indexes of titles that contain the given substring.
-// Returns a list of indexes or empty list if not found.
+// FindTitleIndexesContains finds all indexes of titles that contain the given
+// Matching is case-insensitive.
+// Returns a list of indexes or an empty list if not found.
 func (csv *CSVFile) FindTitleIndexesContains(substr string) []int {
+	substr = strings.ToLower(substr)
 	var result []int
 	for i, s := range csv.Titles {
-		if strings.Contains(s, substr) {
+		if strings.Contains(strings.ToLower(s), substr) {
 			result = append(result, i)
 		}
 	}
 	return result
+}
+
+// GetRow safely gets a row
+// Returns the row at the given index or an empty row if nothing is found.
+func (csv *CSVFile) GetRow(index int) CSVRow {
+	if index < 0 || index >= len(csv.Rows) {
+		return CSVRow{}
+	}
+	return csv.Rows[index]
+}
+
+// GetField safely gets a field
+// Returns the string at the given index or an empty string if nothing is found.
+func (row *CSVRow) GetField(index int) string {
+	if index < 0 || index >= len(row.Fields) {
+		return ""
+	}
+	return row.Fields[index]
+}
+
+// LookupRow safely gets a row
+// Returns the row at the given index or an empty row if nothing is found.
+// Also returns true or false if found
+func (csv *CSVFile) LookupRow(index int) (CSVRow, bool) {
+	if index < 0 || index >= len(csv.Rows) {
+		return CSVRow{}, false
+	}
+	return csv.Rows[index], true
+}
+
+// LookupField safely gets a field
+// Returns the string at the given index or an empty string if nothing is found.
+// Also returns true or false if found
+func (row *CSVRow) LookupField(index int) (string, bool) {
+	if index < 0 || index >= len(row.Fields) {
+		return "", false
+	}
+	return row.Fields[index], true
 }
 
 // RowCount, returns the number of rows in the csv file, excluding the header row.
