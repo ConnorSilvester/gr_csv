@@ -39,7 +39,11 @@ func ParseFile(filePath string) (*CSVFile, error) {
 	}
 	defer file.Close()
 
-	return ParseReader(file)
+	csvFile, err := ParseReader(file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", filePath, err)
+	}
+	return csvFile, nil
 }
 
 // ParseReader, parses a io.Reader into a CSVFile.
@@ -101,7 +105,7 @@ func (csv *CSVFile) FindTitleIndexes(title string) []int {
 	return result
 }
 
-// FindTitleIndexContains finds the first index of a title that contains the given
+// FindTitleIndexContains finds the first index of a title that contains the given string
 // Matching is case-insensitive.
 // Returns the index or -1 if not found.
 func (csv *CSVFile) FindTitleIndexContains(substr string) int {
@@ -114,7 +118,7 @@ func (csv *CSVFile) FindTitleIndexContains(substr string) int {
 	return -1
 }
 
-// FindTitleIndexesContains finds all indexes of titles that contain the given
+// FindTitleIndexesContains finds all indexes of titles that contain the given string
 // Matching is case-insensitive.
 // Returns a list of indexes or an empty list if not found.
 func (csv *CSVFile) FindTitleIndexesContains(substr string) []int {
@@ -164,6 +168,40 @@ func (row *CSVRow) LookupField(index int) (string, bool) {
 		return "", false
 	}
 	return row.Fields[index], true
+}
+
+// FieldAt safely gets a field at a given row and field index
+// Returns the string at the given indexes or an empty string if nothing is found.
+func (csv *CSVFile) FieldAt(rowIndex, fieldIndex int) string {
+	v, _ := csv.LookupFieldAt(rowIndex, fieldIndex)
+	return v
+}
+
+// LookupFieldAt safely gets a field at a given row and field index
+// Returns the string at the given indexes or an empty string if nothing is found.
+// Also returns true or false if found
+func (csv *CSVFile) LookupFieldAt(rowIndex, fieldIndex int) (string, bool) {
+	row, ok := csv.LookupRow(rowIndex)
+	if !ok {
+		return "", false
+	}
+	return row.LookupField(fieldIndex)
+}
+
+// LookupTitleAt safely gets a title at a given index
+// Returns the title or "" if out of range.
+// Also returns true or false if found
+func (csv *CSVFile) LookupTitleAt(index int) (string, bool) {
+	if index < 0 || index >= len(csv.Titles) {
+		return "", false
+	}
+	return csv.Titles[index], true
+}
+
+// TitleAt returns the title at index, or "" if out of range.
+func (csv *CSVFile) TitleAt(index int) string {
+	t, _ := csv.LookupTitleAt(index)
+	return t
 }
 
 // RowCount, returns the number of rows in the csv file, excluding the header row.
